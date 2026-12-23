@@ -94,5 +94,13 @@ Linux x64, GCC 13.3, JUCE 8.0.4 (verification configuration as in section 2):
 | AlphaJunoCoreTests | **32 test cases, 234,343 checks, 0 failures** |
 | AlphaJunoPluginTests (under Xvfb) | **6 test groups, 142 checks, 0 failures** — 0 MIDI ports on the build machine (enumeration only) |
 
-Windows x64 (Visual Studio 2022): built by the GitHub Actions workflow `build` (platform
-`windows`); see the run in the repository's Actions tab for the result and the artefacts.
+Windows x64, Visual Studio 2022 (GitHub Actions `windows-2022`, workflow `build`, run
+51395188504, commit 3913ceb):
+
+| Target | Result |
+|---|---|
+| VST3, Standalone, both test programs | built (first run failed on MSVC error C2440, nested-lambda `SafePointer` capture; fixed in 3913ceb) |
+| ctest | **2/2 passed** (AlphaJunoCoreTests, AlphaJunoPluginTests) |
+| Artefact | `AlphaJunoEditor-Windows-x64` (VST3 + Standalone), kept until 2027-03-23 |
+
+Not tested on Windows: real MIDI interfaces, hosts (Cubase, Reaper, Live, Studio One), the Alpha Juno.
