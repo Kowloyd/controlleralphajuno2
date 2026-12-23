@@ -1,5 +1,10 @@
 # TEST_REPORT.md
 
+> **Two stages.** Sections 1-3 describe version 1.0 (first commit), which was compiled and run.
+> Section 5 lists the completion work added afterwards **without compiling or running anything,
+> at the owner's request** (one `-fsyntax-only` check of `AlphaJunoProtocol.cpp` was run before
+> that instruction was applied; nothing else). Until it is built, treat section 5 as unverified.
+
 Date: 2026-12-19. Environment: Linux x64, GCC 13.3, CMake 3.28, JUCE 8.0.4.
 
 ## 1. Automated unit tests (`Tests/CoreTests.cpp`, `ctest`)
@@ -65,3 +70,20 @@ build used `JUCE_ALSA=0`, `JUCE_USE_XRANDR/XINERAMA/XCURSOR=0`. A normal Linux b
 * No DAW (Logic, Cubase, Reaper, Live, Studio One) was available; host automation, MIDI output
   routing per host and state restoration in real hosts are untested.
 * Real MIDI ports (the verification build had no ALSA).
+
+## 5. Completion work — written, not compiled
+
+| Change | Files | Tests added (not yet run) |
+|---|---|---|
+| MKS-50 tone layer; level 2/3 messages recognised | `AlphaJunoProtocol.*`, `PluginProcessor.cpp`, `BottomPanels.*`, `PluginEditor.cpp` | `mks50Levels` |
+| Key mode MONO (CC 126 m=1) / POLY buttons | `AlphaJunoProtocol.h`, `PluginProcessor.*`, `PluginEditor.*` | `mks50Levels` (MONO bytes) |
+| Factory bank filled to 500 (25 + 475 deterministic variations) | `FactoryPresets.cpp` | `factoryBankComplete` (count, unique names/ids, ranges, determinism, APR round trip) |
+| Right-click reset, Shift+right-click / Alt+click menu | `Controls.*` | — |
+| Per-parameter communication capability table | `BottomPanels.*` | — |
+| MIDI note input monitoring (IN / OUT on the arpeggiator LCD) | `AlphaJunoArpeggiator.*`, `ArpPage.cpp` | — |
+| MIDI mapping presets | `PluginEditor.cpp` | — |
+| Plugin-level test program | `Tests/PluginTests.cpp`, `CMakeLists.txt` | port enumeration, instantiation, automation mapping of all 36 parameters, state, undo/redo, processBlock, bypass flush, factory bank, resizing 50-150 %, high-DPI |
+| CI workflow manual only; Linux tests under Xvfb | `.github/workflows/build.yml` | — |
+
+To verify: build (`BUILD_INSTRUCTIONS.md`) and run `ctest`. Both `AlphaJunoCoreTests` and
+`AlphaJunoPluginTests` must report 0 failures.

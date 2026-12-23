@@ -31,7 +31,8 @@ AlphaJunoEditor/
       EnvelopeEditor.*    Graphic envelope editor
       BottomPanels.*      Presets, Random, A/B, MIDI monitor, Sync
       ArpPage.*           Arpeggiator controls, step grid, pattern toolbar
-  Tests/CoreTests.cpp     Protocol / model / librarian / arpeggiator tests (ctest)
+  Tests/CoreTests.cpp     Protocol / model / librarian / arpeggiator tests (ctest, no JUCE)
+  Tests/PluginTests.cpp   Plugin-level tests: instantiation, automation, state, GUI, high-DPI
 ```
 
 ## Single source of truth

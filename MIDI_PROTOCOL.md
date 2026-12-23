@@ -156,11 +156,14 @@ Sent by the editor (all recognised by the unit according to section 2 of the imp
 | CC 65 | Portamento on/off |
 | CC 122 | Local on/off |
 | CC 123 | All notes off (also sent on transport stop, bypass, port change, unload) |
-| CC 127 | Poly on |
+| CC 126 (m = 1) | Mono on — the JU-2 table: MONO with CHORD MEMORY on (button MONO) |
+| CC 127 | Poly on (button POLY) |
 | Program Change | 0-63 memory / cartridge group, 64-127 preset group |
 | Channel aftertouch, pitch bend | passed through from the DAW |
 
 Several of these are recognised only "if the corresponding function switch is ON" on the unit.
+Mode messages 123-127 are also recognised as ALL NOTES OFF; Local on/off is ignored while a key
+is held.
 
 ## 5. What is *not* possible over MIDI (and therefore not simulated)
 
@@ -168,7 +171,8 @@ Several of these are recognised only "if the corresponding function switch is ON
   (EXCL on) and banks only from its DATA TRANSFER menu.
 * Writing a tone name with APR (the recognised APR has no name). Names reach the unit only through
   a bank transfer (Bulk Load / handshake).
-* Key mode, chord memory, the MIDI function switches and the unit's MIDI channel.
+* Key mode beyond POLY ON / MONO ON (the mode-message table maps MONO ON m=1 to MONO with chord
+  memory), chord-memory contents, the MIDI function switches and the unit's MIDI channel.
 * Parameter feedback for channel messages (portamento, hold, volume ...): the editor shows these
   as "send only" (SYNC panel).
 
@@ -181,7 +185,31 @@ Several of these are recognised only "if the corresponding function switch is ON
 3. The exact quantisation of 4-bit parameters received via IPR/APR (see section 3).
 4. Bulk Dump *reception* timing: the editor inserts 0.32 ms per byte plus the configurable gap
    (default 8 ms) between SysEx messages.
-5. **MKS-50.** No MKS-50 documentation was used. SysEx is disabled when MKS-50 is selected; only
-   channel messages are sent until a verified mapping is added.
+5. **MKS-50** — see section 7. Tone parameters 26-35 were read from the JU-2 document; the
+   MKS-50 source page available for this project lists rows 0-25 only.
 6. Alpha Juno 1: the implementation document is common to JU-1 and JU-2 (format type 0x23); not
    tested on a JU-1.
+
+## 7. MKS-50 compatibility layer
+
+Source: Roland MKS-50 MIDI Implementation, Version 1.0, Sep. 5 1986 (owner's manual pp. 64-66,
+read from an OCR copy on ManualsLib — compare with a clean scan when possible).
+
+Verified there:
+* The same framing and format type `0x23` ("JU-1, JU-2, HS-10, HS-80, MKS-50").
+* **Level 1 = tone**: APR (36 values + 10-character name), IPR (operation code 0x36, level 1),
+  Bulk Dump (`F0 41 37 0n 23 20 01 00 pp` + 256 nibbles, 16 times). Tone parameter numbers 0-25
+  match the JU-2 list exactly.
+* **Level 2 = patch** and **level 3 = chord memory** exist only on the MKS-50 (`0x30`, `0x40`).
+* Program change 0-63 selects Patch-A, 64-127 Patch-B (patches, not tones); recognised only when
+  PROG.CG is on. Bend range is a patch parameter / RPN (0-24).
+* APR is transmitted only when EXCL is on in the PATCH MIDI function *and* TX APR is on.
+
+Implemented:
+* With *Roland MKS-50* selected the editor uses the shared tone layer (APR / IPR / BLD, level 1).
+* Level 2 / 3 messages are recognised (`DecodedMessage::Type::Mks50PatchOrChord`), shown in the
+  MIDI monitor and never mistaken for tones. Patch and chord-memory editing is not implemented.
+* The SYNC panel names programs PATCH A/B for the MKS-50.
+
+Not verified: tone rows 26-35 on the MKS-50, reception of tone APR without name, IPR with several
+pairs, the effect of DCO BENDER RANGE in MKS-50 tone data.

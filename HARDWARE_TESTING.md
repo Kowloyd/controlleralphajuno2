@@ -36,7 +36,9 @@ interface, OS and host for every run. Keep the MIDI MONITOR (HEX on) open during
 - [ ] Re-import the exported .syx bank: identical to the unit's data.
 
 ## Performance / channel messages
-- [ ] PORTA on/off + TIME, HOLD, MOD WHEEL, VOLUME, POLY ON, LOCAL ON/OFF, ALL OFF.
+- [ ] PORTA on/off + TIME, HOLD, MOD WHEEL, VOLUME, LOCAL ON/OFF, ALL OFF.
+- [ ] Key mode: MONO (CC 126 m=1) — record what the unit does (expected per the manual: MONO with
+      chord memory on); POLY (CC 127) returns to poly. Both should also end sounding notes.
 - [ ] Program change 0-63 and 64-127 select memory and preset tones.
 
 ## DAW (Logic Pro on Apple Silicon first, then Cubase, Reaper, Live, Studio One)
@@ -54,6 +56,14 @@ interface, OS and host for every run. Keep the MIDI MONITOR (HEX on) open during
 - [ ] Internal clock + TAP; MIDI clock from an external device on the selected input.
 - [ ] Real-time and step recording into the sequencer.
 - [ ] Hardware keyboard as source (SETTINGS) with the unit set to LOCAL OFF.
+
+## MKS-50 (if available)
+- [ ] Model "Roland MKS-50 (tone layer)": knob edits change the tone (IPR level 1).
+- [ ] SEND PATCH (tone APR without name) is accepted.
+- [ ] Tone bulk dump (WRITE in TONE Bulk Dump mode) imports 64 tones; patch / chord-memory dumps
+      appear in the monitor as "MKS-50 PATCH / CHORD MEMORY ... not edited".
+- [ ] Tone parameters 26-35 (envelope, key follow, chorus rate, bender range) behave as on the JU-2.
+- [ ] Program change selects Patch A / B.
 
 ## Result log
 | Date | Unit | Interface | Host | Section | Result | Notes |

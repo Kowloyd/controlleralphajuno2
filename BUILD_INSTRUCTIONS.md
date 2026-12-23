@@ -32,10 +32,19 @@ cmake --build build -j
 
 ## Tests
 
+Two test programs run with `ctest`:
+
+| Target | Needs | Covers |
+|---|---|---|
+| `AlphaJunoCoreTests` | nothing (no JUCE) | protocol, TONE data, handshake, presets, factory bank, randomizer, undo, A/B, arpeggiator |
+| `AlphaJunoPluginTests` | JUCE + a display | MIDI port enumeration, instantiation, automation mapping, state, undo, processBlock, bypass, GUI resizing 50-150 %, high-DPI |
+
 ```bash
-cmake -B build -DAJ_BUILD_PLUGIN=OFF      # core + tests only, no JUCE needed
-cmake --build build
-ctest --test-dir build --output-on-failure
+ctest --test-dir build -C Release --output-on-failure           # macOS / Windows
+xvfb-run -a ctest --test-dir build --output-on-failure          # headless Linux
+
+cmake -B build-core -DAJ_BUILD_PLUGIN=OFF   # core tests only, no JUCE download
+cmake --build build-core && ctest --test-dir build-core
 ```
 
 ## Options
@@ -48,5 +57,6 @@ ctest --test-dir build --output-on-failure
 
 ## Continuous integration
 
-`.github/workflows/build.yml` builds and tests on macOS (AU/VST3/Standalone universal), Windows
-and Linux, and uploads the artefacts.
+`.github/workflows/build.yml` builds and tests on macOS (AU/VST3/Standalone universal, `auval`),
+Windows and Linux, and uploads the artefacts. It runs **only when started by hand**: GitHub ->
+Actions -> *build* -> *Run workflow*.

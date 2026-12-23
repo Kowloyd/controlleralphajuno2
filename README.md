@@ -1,7 +1,8 @@
 # ALPHA JUNO EDITOR — PROFESSIONAL EDITION
 
 Hardware editor, librarian, random patch generator, arpeggiator and step sequencer for the
-**Roland Alpha Juno 2** (and Alpha Juno 1). VST3 / AU / Standalone, built with C++17, JUCE 8 and CMake.
+**Roland Alpha Juno 2** (and Alpha Juno 1; Roland MKS-50 through its shared tone layer).
+VST3 / AU / Standalone, built with C++17, JUCE 8 and CMake.
 
 This is **not** a synthesizer emulation. The plugin produces silence; the Alpha Juno is the sound
 source. Every control talks to the real instrument over MIDI using only messages documented in
@@ -12,13 +13,14 @@ Roland's *JU-2 MIDI Implementation* (1986). See `MIDI_PROTOCOL.md`.
 | Area | Features |
 |---|---|
 | Sound editing | All 36 tone parameters (DCO, VCF, VCA, LFO, envelope, chorus, bender range) as rotary knobs; graphic T1-L1-T2-L2-T3-L3-T4 envelope editor; live transmission as IPR; whole patch as APR |
-| Performance | Portamento on/off + time, hold, modulation, volume, poly on, local on/off, all notes off |
-| Librarian | 500 factory slots, 1000 user slots, unlimited `.ajpreset` files; search, categories (custom too), tags, favourites, recently used, sorting; import/export `.ajpreset` and `.syx` (APR, Bulk Dump, handshake data); export 64-tone banks as Bulk Dump |
+| Performance | Portamento on/off + time, hold, modulation, volume, key mode POLY / MONO (mode messages), local on/off, all notes off |
+| Librarian | 500 original factory presets (25 hand-programmed + 475 deterministic variations), 1000 user slots, unlimited `.ajpreset` files; search, categories (custom too), tags, favourites, recently used, sorting; import/export `.ajpreset` and `.syx` (APR, Bulk Dump, handshake data); export 64-tone banks as Bulk Dump |
 | Hardware banks | Receives Bulk Dump and handshake dumps; offers a bank when the Alpha Juno requests one (Bulk Load handshake) |
 | Random generator | All / DCO / VCF / VCA / LFO / ENV / performance; Subtle, Moderate, Experimental, Extreme; per-parameter locks; always inside the hardware ranges |
 | Undo / redo, A/B | Full patch history (knob gestures coalesced); A/B with copy, compare snapshot, restore, save |
 | Synchronisation | Send patch, sync hardware, sync software, compare hardware/software, manual sync mode, optional send-on-load, connection monitor and auto-reconnect, MIDI monitor |
-| MIDI learn | Any editor control from any CC (DAW or hardware input); mappings saved with the project and as `.ajmap` files |
+| MIDI learn | Any editor control from any CC (DAW or hardware input); mappings saved with the project and as `.ajmap` files; two mapping presets |
+| Controls | Double-click: type a value. Right-click: reset. Shift+right-click / Alt+click: menu (MIDI learn, randomizer lock, copy/paste). Per-parameter communication capabilities in SYNC |
 | Arpeggiator | 12 modes, 1-5 octaves with direction, 16 divisions incl. dotted/triplets, swing 50-75 %, grooves, humanize, timing offset, gate 1-200 %, velocity/variation/accents, probability, transpose, key range, note priority, retrigger, legato, hold, latch, pedal hold, repeats; host / internal / MIDI-clock sync, tap tempo |
 | Step sequencer | 1-32 steps with on/off, note, velocity, gate, probability, ratchet, accent, tie, slide, timing offset; real-time and step recording with overdub; chain, reverse, rotate, shift, clear, randomise, undo/redo; 100 original factory patterns in 10 categories |
 | DAW | All tone, performance and main arpeggiator parameters automatable; complete state restored with the project; explicit hardware sync (the DAW cannot restore external hardware) |
@@ -52,11 +54,15 @@ arcs, step bars, envelope curve and highlights in pale blue (#73AEC3). Default s
 
 ## Status
 
-The protocol, model, librarian, randomiser and arpeggiator are covered by automated simulation
-tests. The plugin builds (VST3 + Standalone verified on Linux x64 with JUCE 8.0.4). **It has not
-yet been tested with a physical Alpha Juno** — run `HARDWARE_TESTING.md` before relying on it.
-AU and the macOS/Windows builds are configured but were not compiled in the development
-environment; the included GitHub Actions workflow builds them.
+* Version 1.0 (commit 1) was compiled and tested: core tests, VST3 + Standalone on Linux x64 with
+  JUCE 8.0.4, runtime smoke tests and GUI renders.
+* The completion commits after that (MKS-50 tone layer, key mode, 500-tone factory bank,
+  right-click reset, capability table, mapping presets, input monitoring, plugin tests) were
+  written **without compiling, at the owner's request**. Build once and run both test programs
+  before use (see `TEST_REPORT.md`).
+* **Not yet tested with a physical Alpha Juno or in a DAW** — run `HARDWARE_TESTING.md`.
+* AU and the macOS / Windows builds are configured; the GitHub Actions workflow (started manually
+  from the Actions tab) builds them.
 
 ## License note
 
