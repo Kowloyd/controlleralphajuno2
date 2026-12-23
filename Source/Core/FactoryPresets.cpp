@@ -1,7 +1,13 @@
 // Original factory presets of ALPHA JUNO EDITOR (programmed for this project; they are
-// not copies of Roland's factory tones). The factory bank has 500 slots; these fill the
-// first ones. Roland factory banks owned by the user can be imported as .syx files.
+// not copies of Roland's factory tones). The factory bank has 500 slots:
+//   * slots 1-25  : hand-programmed tones (table below)
+//   * slots 26-500: deterministic variations of those tones ("<PREFIX> NNN"), generated with a
+//                   fixed-seed xorshift generator so every platform builds the identical bank.
+// Roland factory banks owned by the user can be imported as .syx files.
 #include "PresetLibrary.h"
+#include <algorithm>
+#include <cstdio>
+#include <map>
 
 namespace aj
 {
@@ -26,6 +32,92 @@ namespace
         // Chorus
         int chorus, chorusRate;
     };
+
+    /** Portable deterministic generator (std distributions differ between standard libraries). */
+    struct XorShift
+    {
+        uint32_t s;
+        uint32_t next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return s; }
+        int range (int lo, int hi) { return lo + (int) (next() % (uint32_t) (hi - lo + 1)); }
+        bool chance (int oneIn) { return next() % (uint32_t) oneIn == 0; }
+    };
+
+    const char* prefixFor (const std::string& category)
+    {
+        if (category == "Bass")           return "BASS";
+        if (category == "Synth Bass")     return "SYNBASS";
+        if (category == "Analog Lead")    return "LEAD";
+        if (category == "Pad")            return "PAD";
+        if (category == "Strings")        return "STRINGS";
+        if (category == "Brass")          return "BRASS";
+        if (category == "Organ")          return "ORGAN";
+        if (category == "Electric Piano") return "EPIANO";
+        if (category == "Pluck")          return "PLUCK";
+        if (category == "FX")             return "FX";
+        if (category == "Experimental")   return "EXPERI";
+        return "TONE";
+    }
+
+    /** Vary a hand-programmed tone while keeping its character and keeping it playable. */
+    Patch vary (const Patch& base, XorShift& rng, int amount)
+    {
+        Patch p = base;
+        for (int id = 0; id < NUM_TONE_PARAMS; ++id)
+        {
+            const auto& d = paramDef (id);
+            if (d.resolution == Resolution::Bits7)
+                p.set (id, base.get (id) + rng.range (-amount, amount));
+            else if (d.resolution == Resolution::Bits4)
+                p.set (id, base.get (id) + rng.range (-2, 2));
+        }
+        // occasional changes of the oscillator recipe; ranges, env modes and HPF keep the character
+        if (rng.chance (5)) p.set (DCO_WAVE_PULSE, base.get (DCO_WAVE_PULSE) + rng.range (-1, 1));
+        if (rng.chance (5)) p.set (DCO_WAVE_SAW,   base.get (DCO_WAVE_SAW) + rng.range (-1, 1));
+        if (rng.chance (6)) p.set (DCO_WAVE_SUB,   rng.range (0, 5));
+        if (rng.chance (6)) p.set (DCO_SUB_LEVEL,  base.get (DCO_SUB_LEVEL) + rng.range (-1, 1));
+        if (rng.chance (8)) p.set (CHORUS_SWITCH,  1 - base.get (CHORUS_SWITCH));
+
+        // playability: audible level, filter not closed, release not endless, a sound source
+        p.set (VCA_LEVEL, std::max (p.get (VCA_LEVEL), 85));
+        p.set (VCF_CUTOFF, std::max (p.get (VCF_CUTOFF), 18));
+        p.set (VCF_RESONANCE, std::min (p.get (VCF_RESONANCE), 115));
+        p.set (ENV_T4, std::min (p.get (ENV_T4), 110));
+        if (p.get (DCO_WAVE_PULSE) == 0 && p.get (DCO_WAVE_SAW) == 0 && p.get (DCO_SUB_LEVEL) == 0 && p.get (DCO_NOISE_LEVEL) == 0)
+            p.set (DCO_WAVE_SAW, 1);
+        if (p.get (VCA_ENV_MODE) % 2 == 0 && p.get (ENV_L1) < 40) p.set (ENV_L1, 100);
+        return p;
+    }
+
+    void appendVariations (std::vector<Preset>& out, int total)
+    {
+        std::vector<size_t> bases;
+        for (size_t i = 0; i < out.size(); ++i)
+            if (out[i].category != "Other") bases.push_back (i);
+        if (bases.empty()) return;
+
+        XorShift rng { 0x414A5532u }; // "AJU2"
+        std::map<std::string, int> counter;
+        size_t k = 0;
+        while ((int) out.size() < total)
+        {
+            const Preset& base = out[bases[k % bases.size()]];
+            const int round = (int) (k / bases.size());
+            Preset p = base;
+            p.patch = vary (base.patch, rng, 6 + (round % 5) * 5);    // 6, 11, 16, 21, 26
+            const int n = ++counter[base.category];
+            char name[32];
+            std::snprintf (name, sizeof (name), "%s %02d", prefixFor (base.category), n); // <= 10 characters
+            p.patch.name = sanitiseToneName (name);
+            char id[32];
+            std::snprintf (id, sizeof (id), "factory-gen-%03d", (int) out.size() + 1);
+            p.id = id;
+            p.tags = base.tags;
+            p.tags.push_back ("Variation");
+            p.notes = "Variation of " + std::string (base.patch.name);
+            out.push_back (p);
+            ++k;
+        }
+    }
 
     Preset make (const Spec& s)
     {
@@ -94,7 +186,7 @@ std::vector<Preset> makeFactoryPresets()
                        2, 0, 1, 1, 2, 0, 0,  0,   0,   0,  0,  0,  2,   1, 100, 0,  0,  0,  0, 10,  0,  100, 1, 0,   64,  0,   0, 127,  0, 127,  0, 127,  5, 0,  1, 85 },
         { "PERC ORGAN", "Organ",          { "Percussive" },
                        2, 1, 0, 1, 1, 0, 0,  0,   0,   0,  0,  0,  2,   1, 80, 10, 40,  0,  0, 10,  0,  100, 0, 0,   64,  0,   0, 127, 25, 100, 50, 100,  8, 0,  1, 80 },
-        { "E.PIANO",    "Electric Piano", { "Tine" },
+        { "E PIANO",    "Electric Piano", { "Tine" },
                        1, 0, 0, 1, 0, 0, 30, 0,   0,   0,  0,  0,  2,   1, 55, 15, 55,  2,  0, 10,  0,  110, 2, 0,   70,  0,   0, 127, 50,  80, 80,  20, 50, 6,  1, 60 },
         { "WURLY TONE", "Electric Piano", { "Bark" },
                        3, 0, 0, 1, 0, 0, 20, 0,   0,   0,  0,  0,  2,   1, 50, 30, 60,  2,  0,  9,  4,  110, 2, 0,   70,  0,   0, 127, 45,  70, 75,  15, 45, 5,  0, 64 },
@@ -116,6 +208,7 @@ std::vector<Preset> makeFactoryPresets()
 
     std::vector<Preset> out;
     for (auto& s : specs) out.push_back (make (s));
+    appendVariations (out, PresetLibrary::kFactorySlots);
     return out;
 }
 

@@ -308,6 +308,43 @@ TEST (presetJsonAndLibrary)
     std::filesystem::remove_all (dir);
 }
 
+TEST (factoryBankComplete)
+{
+    auto a = makeFactoryPresets();
+    auto b = makeFactoryPresets();
+    CHECK (a.size() == (size_t) PresetLibrary::kFactorySlots);
+    std::map<std::string, int> names, ids;
+    for (size_t i = 0; i < a.size(); ++i)
+    {
+        const auto& p = a[i];
+        CHECK (p.factory);
+        CHECK (p.patch == b[i].patch);                       // deterministic
+        CHECK (p.patch.name.size() == (size_t) kToneNameLength);
+        CHECK (sanitiseToneName (p.patch.name) == p.patch.name);
+        names[p.patch.name]++;
+        ids[p.id]++;
+        for (int id = 0; id < NUM_TONE_PARAMS; ++id)
+            CHECK (p.patch.get (id) >= paramDef (id).minValue && p.patch.get (id) <= paramDef (id).maxValue);
+        CHECK (p.patch.get (VCA_LEVEL) >= 70);
+        auto m = AlphaJunoProtocol::decode (AlphaJunoProtocol::buildAPR (0, p.patch, true));
+        CHECK (m.patch == p.patch);
+    }
+    for (auto& [n, c] : names) CHECK (c == 1);
+    for (auto& [n, c] : ids) CHECK (c == 1);
+}
+
+TEST (mks50Levels)
+{
+    // MKS-50 patch APR (level 2) and chord memory BLD (level 3): recognised, not decoded as tones
+    Bytes patchApr { 0xF0, 0x41, 0x35, 0x00, 0x23, 0x30, 0x01, 0x00, 0x00, 0xF7 };
+    auto m = AlphaJunoProtocol::decode (patchApr);
+    CHECK (m.type == DecodedMessage::Type::Mks50PatchOrChord && m.level == 2);
+    Bytes chordBld { 0xF0, 0x41, 0x37, 0x00, 0x23, 0x40, 0x01, 0x00, 0x00, 0xF7 };
+    m = AlphaJunoProtocol::decode (chordBld);
+    CHECK (m.type == DecodedMessage::Type::Mks50PatchOrChord && m.level == 3);
+    CHECK ((AlphaJunoProtocol::monoOn (2) == Bytes { 0xB2, 126, 1 }));
+}
+
 TEST (randomizerRanges)
 {
     Randomizer r (7);
