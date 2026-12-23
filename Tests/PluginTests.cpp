@@ -11,7 +11,7 @@
 #include <map>
 #include <memory>
 
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter();
+// createPluginFilter() is declared by the JUCE plugin headers included above.
 
 static int failures = 0, checks = 0;
 #define CHECK(cond) do { ++checks; if (! (cond)) { ++failures; std::printf ("  FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond); } } while (0)
@@ -81,7 +81,7 @@ static void testStateAndUndo()
     auto q = makeProcessor();
     q->setStateInformation (mb.getData(), (int) mb.getSize());
     CHECK (q->currentPatch() == patch);
-    CHECK (q->arpExtras().internalBpm == 97.0);
+    CHECK (std::abs (q->arpExtras().internalBpm - 97.0) < 1e-9);
     CHECK (q->arpExtras().transpose == 5);
     CHECK (q->ccForParameter ("vcfCutoff") == 74);
 

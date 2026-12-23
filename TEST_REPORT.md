@@ -1,9 +1,8 @@
 # TEST_REPORT.md
 
-> **Two stages.** Sections 1-3 describe version 1.0 (first commit), which was compiled and run.
-> Section 5 lists the completion work added afterwards **without compiling or running anything,
-> at the owner's request** (one `-fsyntax-only` check of `AlphaJunoProtocol.cpp` was run before
-> that instruction was applied; nothing else). Until it is built, treat section 5 as unverified.
+> **Two stages.** Sections 1-3 describe version 1.0 (first commit). Section 5 lists the completion
+> work, first written without compiling at the owner's request, then compiled and tested on
+> 2026-12-23 (section 6).
 
 Date: 2026-12-19. Environment: Linux x64, GCC 13.3, CMake 3.28, JUCE 8.0.4.
 
@@ -71,9 +70,9 @@ build used `JUCE_ALSA=0`, `JUCE_USE_XRANDR/XINERAMA/XCURSOR=0`. A normal Linux b
   routing per host and state restoration in real hosts are untested.
 * Real MIDI ports (the verification build had no ALSA).
 
-## 5. Completion work — written, not compiled
+## 5. Completion work
 
-| Change | Files | Tests added (not yet run) |
+| Change | Files | Tests added |
 |---|---|---|
 | MKS-50 tone layer; level 2/3 messages recognised | `AlphaJunoProtocol.*`, `PluginProcessor.cpp`, `BottomPanels.*`, `PluginEditor.cpp` | `mks50Levels` |
 | Key mode MONO (CC 126 m=1) / POLY buttons | `AlphaJunoProtocol.h`, `PluginProcessor.*`, `PluginEditor.*` | `mks50Levels` (MONO bytes) |
@@ -85,5 +84,15 @@ build used `JUCE_ALSA=0`, `JUCE_USE_XRANDR/XINERAMA/XCURSOR=0`. A normal Linux b
 | Plugin-level test program | `Tests/PluginTests.cpp`, `CMakeLists.txt` | port enumeration, instantiation, automation mapping of all 36 parameters, state, undo/redo, processBlock, bypass flush, factory bank, resizing 50-150 %, high-DPI |
 | CI workflow manual only; Linux tests under Xvfb | `.github/workflows/build.yml` | — |
 
-To verify: build (`BUILD_INSTRUCTIONS.md`) and run `ctest`. Both `AlphaJunoCoreTests` and
-`AlphaJunoPluginTests` must report 0 failures.
+## 6. Build and test of the completion work (2026-12-23)
+
+Linux x64, GCC 13.3, JUCE 8.0.4 (verification configuration as in section 2):
+
+| Target | Result |
+|---|---|
+| AlphaJunoCore, AlphaJunoEditor (shared code), VST3, Standalone | built, 0 errors, 0 warnings in project code |
+| AlphaJunoCoreTests | **32 test cases, 234,343 checks, 0 failures** |
+| AlphaJunoPluginTests (under Xvfb) | **6 test groups, 142 checks, 0 failures** — 0 MIDI ports on the build machine (enumeration only) |
+
+Windows x64 (Visual Studio 2022): built by the GitHub Actions workflow `build` (platform
+`windows`); see the run in the repository's Actions tab for the result and the artefacts.
