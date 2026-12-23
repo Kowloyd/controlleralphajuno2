@@ -440,9 +440,11 @@ int AlphaJunoProcessor::saveCurrentAsUserPreset (const juce::String& category, i
 void AlphaJunoProcessor::setModel (InstrumentModel m)
 {
     model = m;
-    hardware.setSysExEnabled (m != InstrumentModel::MKS50);
+    // All three models share the tone layer (format type 0x23, level 1): APR, IPR, BLD.
+    hardware.setSysExEnabled (true);
     if (m == InstrumentModel::MKS50)
-        status ("MKS-50: SysEx disabled until its parameter mapping is verified (see MIDI_PROTOCOL.md)");
+        status ("MKS-50: tone parameters via the shared tone layer (level 1). Patch and chord memory "
+                "data are shown in the monitor but not edited. Program change selects PATCHES on the MKS-50.");
 }
 
 void AlphaJunoProcessor::setMidiChannel (int ch)
@@ -453,7 +455,6 @@ void AlphaJunoProcessor::setMidiChannel (int ch)
 
 void AlphaJunoProcessor::sendCurrentPatch()
 {
-    if (model == InstrumentModel::MKS50) { status ("SysEx disabled for MKS-50"); return; }
     if (! hardware.hasOutput()) { status ("No MIDI output selected"); return; }
     hardware.clearDirtyParameters();
     const auto p = currentPatch();
@@ -482,6 +483,7 @@ void AlphaJunoProcessor::sendAllNotesOff()
 }
 
 void AlphaJunoProcessor::sendPolyOn()           { hardware.send (AlphaJunoProtocol::polyOn (midiChannel()), "Poly On"); }
+void AlphaJunoProcessor::sendMonoOn()           { hardware.send (AlphaJunoProtocol::monoOn (midiChannel()), "Mono On"); }
 void AlphaJunoProcessor::sendLocal (bool on)    { hardware.send (AlphaJunoProtocol::localControl (midiChannel(), on), "Local"); }
 
 juce::StringArray AlphaJunoProcessor::compareHardwareAndSoftware() const
@@ -595,6 +597,7 @@ void AlphaJunoProcessor::handleSysEx (const Bytes& msg)
                 status ("Handshake failed: " + juce::String (handshake.lastError()));
             break;
         }
+        case T::Mks50PatchOrChord:  // shown in the MIDI monitor; patch/chord editing is not implemented
         case T::ToneModify:
         case T::Unknown:
             break;

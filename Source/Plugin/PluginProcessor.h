@@ -123,6 +123,7 @@ public:
     void sendProgramChange (int program);
     void sendAllNotesOff();
     void sendPolyOn();
+    void sendMonoOn();                                // CC 126 m=1: JU-2 MONO / CHORD MEMORY on
     void sendLocal (bool on);
 
     // bank transfers

@@ -179,8 +179,17 @@ DecodedMessage AlphaJunoProtocol::decode (const uint8_t* data, size_t size)
 
     const uint8_t op = data[2];
     m.channel = data[3] & 0x0f;
+    m.opcode = op;
     const uint8_t* body = data + 5;
     const size_t bodySize = size - 6; // without header and F7
+
+    // MKS-50 patch (level 2) and chord memory (level 3) data share the framing but are not tones
+    if ((op == APR || op == IPR || op == BLD) && bodySize >= 1 && (body[0] == kLevelPatch || body[0] == kLevelChord))
+    {
+        m.type = DecodedMessage::Type::Mks50PatchOrChord;
+        m.level = body[0] == kLevelPatch ? 2 : 3;
+        return m;
+    }
 
     auto needLevelGroup = [&]() -> bool
     {
@@ -320,6 +329,9 @@ std::string AlphaJunoProtocol::describe (const uint8_t* data, size_t size)
             case T::HandshakeEOF: return "SysEx EOF";
             case T::HandshakeERR: return "SysEx ERR";
             case T::HandshakeRJC: return "SysEx RJC";
+            case T::Mks50PatchOrChord:
+                return std::string ("SysEx MKS-50 ") + (m.level == 2 ? "PATCH" : "CHORD MEMORY")
+                     + (m.opcode == APR ? " APR" : m.opcode == IPR ? " IPR" : " BLD") + " (not a tone - not edited)";
             case T::Unknown:      break;
         }
         std::snprintf (buf, sizeof (buf), "SysEx %zu bytes", size);

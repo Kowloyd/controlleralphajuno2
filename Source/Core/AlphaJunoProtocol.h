@@ -23,7 +23,9 @@ namespace sysex
     constexpr uint8_t kEnd        = 0xF7;
     constexpr uint8_t kRolandId   = 0x41;
     constexpr uint8_t kFormatJU   = 0x23; // Format type (JU-1, JU-2)
-    constexpr uint8_t kLevel      = 0x20; // Level # = 1
+    constexpr uint8_t kLevel      = 0x20; // Level # = 1 (tone)
+    constexpr uint8_t kLevelPatch = 0x30; // Level # = 2 (MKS-50 patch)
+    constexpr uint8_t kLevelChord = 0x40; // Level # = 3 (MKS-50 chord memory)
     constexpr uint8_t kGroup      = 0x01; // Group #
 
     // Operation codes
@@ -57,7 +59,8 @@ struct DecodedMessage
         BulkDump,             // BLD: 4 tones starting at `program`
         HandshakeWSF, HandshakeRQF, HandshakeDAT, HandshakeACK,
         HandshakeEOF, HandshakeERR, HandshakeRJC,
-        ToneModify            // IPR parameter 48 (panel "Tone Modify" increments)
+        ToneModify,           // IPR parameter 48 (panel "Tone Modify" increments)
+        Mks50PatchOrChord     // MKS-50 only: APR/IPR/BLD at level 2 (patch) or 3 (chord memory)
     };
 
     Type type = Type::Unknown;
@@ -69,6 +72,8 @@ struct DecodedMessage
     std::vector<Patch> tones;                          // BulkDump / HandshakeDAT
     bool checksumOk = true;                            // HandshakeDAT
     int toneModifyCode = -1;
+    int level = 1;                                     // 1 = tone, 2 = patch, 3 = chord memory (MKS-50)
+    uint8_t opcode = 0;
     std::string error;
 };
 
@@ -103,6 +108,9 @@ public:
     static Bytes localControl (int channel, bool on)    { return controlChange (channel, 122, on ? 127 : 0); }
     static Bytes allNotesOff (int channel)              { return controlChange (channel, 123, 0); }
     static Bytes polyOn (int channel)                   { return controlChange (channel, 127, 0); }
+    /** MONO ON with m = 1. JU-2: recognised as MONO with CHORD MEMORY on (mode message table, p.48).
+        Mode messages are also recognised as ALL NOTES OFF. */
+    static Bytes monoOn (int channel)                   { return controlChange (channel, 126, 1); }
     static Bytes channelAftertouch (int channel, int v);
     static Bytes pitchBend (int channel, int value14);  // 0..16383, centre 8192
     static Bytes noteOn (int channel, int note, int velocity);
