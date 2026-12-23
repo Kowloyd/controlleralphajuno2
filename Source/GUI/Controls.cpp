@@ -118,7 +118,8 @@ Knob::Knob (AlphaJunoProcessor& p, const String& id, const String& cap, bool lg)
     addAndMakeVisible (knob);
     attachment = std::make_unique<AudioProcessorValueTreeState::SliderAttachment> (processor.apvts, id, knob);
     knob.addListener (this);
-    if (param) knob.setTooltip (param->getName (64) + "  (double-click: type a value, right-click: menu)");
+    if (param) knob.setTooltip (param->getName (64) + "  (double-click: type a value, right-click: reset, "
+                                "shift+right-click or alt+click: menu with MIDI Learn)");
 }
 
 Knob::~Knob() { knob.removeListener (this); }
@@ -174,17 +175,28 @@ void Knob::sliderDragEnded (Slider*)   { if (toneId >= 0) processor.endGesture (
 
 void Knob::KnobSlider::mouseDown (const MouseEvent& e)
 {
-    if (e.mods.isPopupMenu()) { owner.showMenu(); return; }
-    if (e.mods.isAltDown() || (e.mods.isCommandDown() && e.mods.isShiftDown()))
+    if (e.mods.isPopupMenu())
     {
-        // quick reset
-        if (owner.param) owner.param->setValueNotifyingHost (owner.param->getDefaultValue());
+        if (e.mods.isShiftDown()) owner.showMenu();
+        else owner.resetToDefault();
         return;
     }
+    if (e.mods.isAltDown()) { owner.showMenu(); return; }
     Slider::mouseDown (e);
 }
 
 void Knob::KnobSlider::mouseDoubleClick (const MouseEvent&) { owner.showNumericEntry(); }
+
+void Knob::resetToDefault()
+{
+    if (! param) return;
+    if (toneId >= 0) processor.beginGesture (toneId);
+    param->beginChangeGesture();
+    param->setValueNotifyingHost (param->getDefaultValue());
+    param->endChangeGesture();
+    if (toneId >= 0) processor.endGesture (toneId);
+    repaint();
+}
 
 void Knob::showNumericEntry()
 {
@@ -248,13 +260,7 @@ void Knob::showMenu()
         if (! param) return;
         switch (r)
         {
-            case 1:
-                if (toneId >= 0) processor.beginGesture (toneId);
-                param->beginChangeGesture();
-                param->setValueNotifyingHost (param->getDefaultValue());
-                param->endChangeGesture();
-                if (toneId >= 0) processor.endGesture (toneId);
-                break;
+            case 1: resetToDefault(); break;
             case 2: processor.startMidiLearn (paramId); break;
             case 3: processor.clearMidiLearn (paramId); break;
             case 4: processor.randomizer.setLocked (toneId, ! processor.randomizer.isLocked (toneId)); break;

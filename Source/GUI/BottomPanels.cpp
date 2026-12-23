@@ -18,11 +18,13 @@ namespace
         }), true);
     }
 
-    String programName (int p)
+    String programName (int p, InstrumentModel model)
     {
-        const bool preset = p >= 64;
+        const bool upper = p >= 64;
         const int n = p % 64;
-        return String (preset ? "PRESET " : "MEMORY ") + String (n / 8 + 1) + String (n % 8 + 1);
+        const String group = model == InstrumentModel::MKS50 ? (upper ? "PATCH B " : "PATCH A ")
+                                                             : (upper ? "PRESET " : "MEMORY ");
+        return group + String (n / 8 + 1) + String (n % 8 + 1);
     }
 
     void layoutButtonGrid (juce::Array<Component*> buttons, Rectangle<int> area, int cols, int rowH)
@@ -577,7 +579,8 @@ void MidiMonitorPanel::timerCallback()
 // Hardware synchronization
 SyncPanel::SyncPanel (AlphaJunoProcessor& p) : processor (p)
 {
-    for (int i = 0; i < 128; ++i) program.addItem (programName (i), i + 1);
+    shownModel = processor.model;
+    for (int i = 0; i < 128; ++i) program.addItem (programName (i, shownModel), i + 1);
     program.setSelectedId (1, dontSendNotification);
     program.setTooltip ("Tone to request with SYNC SOFTWARE (program change; the unit answers with APR when MIDI EXCL is on)");
     addAndMakeVisible (program);
@@ -586,7 +589,11 @@ SyncPanel::SyncPanel (AlphaJunoProcessor& p) : processor (p)
     sendPatch.onClick = [this] { processor.sendCurrentPatch(); };
     syncHw.onClick = [this] { processor.synchronizeHardware(); };
     syncSw.onClick = [this] { processor.synchronizeSoftware (program.getSelectedId() - 1); };
-    compareBtn.onClick = [this] { info.setText (processor.compareHardwareAndSoftware().joinIntoString ("\n"), false); };
+    compareBtn.onClick = [this]
+    {
+        info.setText ("HARDWARE / SOFTWARE COMPARISON\n" + processor.compareHardwareAndSoftware().joinIntoString ("\n")
+                      + "\n\n" + capabilities, false);
+    };
     manual.setToggleState (! processor.liveTransmit.load(), dontSendNotification);
     manual.onClick = [this] { processor.liveTransmit = ! manual.getToggleState(); };
     manual.setTooltip ("On: edits are not transmitted live; use SEND PATCH. Off: every edit is sent as IPR.");
@@ -636,14 +643,25 @@ SyncPanel::SyncPanel (AlphaJunoProcessor& p) : processor (p)
     info.setMultiLine (true);
     info.setReadOnly (true);
     info.setFont (fonts::label (11.5f, false));
-    info.setText (
+    capabilities =
         "Communication capabilities (JU-2 MIDI Implementation 1986):\n"
         "- 36 tone parameters: sent as IPR (live). Received as IPR when the panel is edited (MIDI EXCL on).\n"
         "- Whole tone: sent as APR without name (the form the unit receives). Received as APR with name on tone change.\n"
         "- Tone names can only be written to the unit via a bank transfer (Bulk Load handshake).\n"
         "- Banks: Bulk Dump (BLD) and handshake dump are received; a bank is sent when the unit requests it (BULK LOAD).\n"
-        "- Performance: CC 1, 5, 7, 64, 65, 122 (local), 123 (all notes off), 127 (poly on) are sent; no feedback.\n"
-        "- Key mode / chord memory and the panel's MIDI functions are not reachable over MIDI.", false);
+        "- Performance: CC 1, 5, 7, 64, 65, 122 (local), 123 (all notes off), 126 (mono on), 127 (poly on) are sent; no feedback.\n"
+        "- Key mode: only POLY ON / MONO ON (= MONO with chord memory on the JU-2). The panel's MIDI functions are not reachable.\n"
+        "- MKS-50: same tone layer (level 1). Its patch (level 2) and chord memory (level 3) data are not edited.\n"
+        "\nPer parameter                       send            receive (from the hardware)\n";
+    for (auto& d : toneParams())
+        capabilities << "IPR " << String (d.id).paddedLeft ('0', 2) << "  " << String (d.name).paddedRight (' ', 28)
+                     << "  IPR / APR       IPR (panel edit), APR (tone select)\n";
+    for (auto* perf : { "Portamento on/off  CC 65", "Portamento time    CC 5", "Hold               CC 64",
+                        "Modulation         CC 1", "Main volume        CC 7", "Poly / Mono        CC 127 / 126",
+                        "Local on/off       CC 122", "All notes off      CC 123", "Program change     0-127" })
+        capabilities << "       " << String (perf).paddedRight (' ', 28) << "  channel msg     none (no feedback)\n";
+    info.setFont (fonts::lcd (11.0f));
+    info.setText (capabilities, false);
     addAndMakeVisible (info);
     startTimerHz (4);
 }
@@ -673,6 +691,14 @@ void SyncPanel::resized()
 
 void SyncPanel::timerCallback()
 {
+    if (shownModel != processor.model)
+    {
+        shownModel = processor.model;
+        const int sel = program.getSelectedId();
+        program.clear (dontSendNotification);
+        for (int i = 0; i < 128; ++i) program.addItem (programName (i, shownModel), i + 1);
+        program.setSelectedId (sel > 0 ? sel : 1, dontSendNotification);
+    }
     using S = AlphaJunoProcessor::SyncState;
     String s;
     switch (processor.syncState())

@@ -116,7 +116,9 @@ private:
                 prepareBank { "OFFER BANK" }, allOff { "ALL NOTES OFF" }, polyOn { "POLY ON" },
                 localOn { "LOCAL ON", true };
     juce::ComboBox program;
+    aj::InstrumentModel shownModel = aj::InstrumentModel::AlphaJuno2;
     juce::TextEditor info;
+    juce::String capabilities;
     juce::String stateText;
     std::unique_ptr<juce::FileChooser> chooser;
 };

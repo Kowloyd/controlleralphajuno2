@@ -43,10 +43,13 @@ SoundEditorPage::SoundEditorPage (AlphaJunoProcessor& p)
     envReset.onClick = [this] { envelope.resetEnvelope(); };
     allOff.onClick = [this] { processor.sendAllNotesOff(); };
     polyOn.onClick = [this] { processor.sendPolyOn(); };
+    polyOn.setTooltip ("Key mode POLY (Poly On, CC 127). Also ends all notes.");
+    monoOn.onClick = [this] { processor.sendMonoOn(); };
+    monoOn.setTooltip ("Mono On (CC 126, m=1): the JU-2 switches to MONO with CHORD MEMORY on (MIDI Implementation, mode messages). Also ends all notes.");
     sendPatch.setAccent ("red");
     sendPatch.setTooltip ("Send the complete patch to the Alpha Juno (APR)");
     sendPatch.onClick = [this] { processor.sendCurrentPatch(); };
-    for (auto* b : { &envCopy, &envPaste, &envReset, &allOff, &polyOn, &sendPatch }) addAndMakeVisible (b);
+    for (auto* b : { &envCopy, &envPaste, &envReset, &allOff, &polyOn, &monoOn, &sendPatch }) addAndMakeVisible (b);
     portamento.setTooltip ("Portamento on/off (CC 65). Recognised if the unit's MIDI function switch is on.");
     hold.setTooltip ("Hold (CC 64)");
 }
@@ -110,8 +113,8 @@ void SoundEditorPage::resized()
     auto p1 = a.removeFromTop (a.getHeight() / 2);
     portamento.setBounds (p1.removeFromLeft (84).withSizeKeepingCentre (78, 34));
     placeRow ({ byId[ids::portaTime], byId[ids::modWheel], byId[ids::volume] }, p1, 84);
-    for (auto* b : std::initializer_list<Component*> { &hold, &polyOn, &allOff, &sendPatch })
-        b->setBounds (a.removeFromLeft (84).withSizeKeepingCentre (78, 34));
+    for (auto* b : std::initializer_list<Component*> { &hold, &polyOn, &monoOn, &allOff, &sendPatch })
+        b->setBounds (a.removeFromLeft (68).withSizeKeepingCentre (64, 34));
 }
 
 // ======================================================================================
@@ -146,7 +149,7 @@ AlphaJunoEditor::AlphaJunoEditor (AlphaJunoProcessor& p)
 
     modelBox.addItem ("Roland Alpha Juno 2", 1);
     modelBox.addItem ("Roland Alpha Juno 1", 2);
-    modelBox.addItem ("Roland MKS-50 (unverified)", 3);
+    modelBox.addItem ("Roland MKS-50 (tone layer)", 3);
     modelBox.setSelectedId (processor.model == InstrumentModel::AlphaJuno2 ? 1 : processor.model == InstrumentModel::AlphaJuno1 ? 2 : 3, dontSendNotification);
     modelBox.onChange = [this]
     {
@@ -410,6 +413,32 @@ void AlphaJunoEditor::showSettings()
         });
     });
     m.addItem ("Clear all MIDI controller assignments", [this] { processor.midiMapFromVar ({}); soundPage.repaint(); });
+    {
+        // Mapping presets: CC numbers of the controller -> editor parameters. They control the
+        // editor; the editor then sends what the Alpha Juno understands (IPR / CC).
+        auto makeMap = [] (std::initializer_list<std::pair<int, const char*>> pairs)
+        {
+            auto* o = new DynamicObject();
+            for (auto& [cc, id] : pairs) o->setProperty (String (cc), String (id));
+            return var (o);
+        };
+        PopupMenu presets;
+        presets.addItem ("Filter & envelope (CC 74 71 73 72 75 79 76 77)", [this, makeMap]
+        {
+            processor.midiMapFromVar (makeMap ({ { 74, "vcfCutoff" }, { 71, "vcfReso" }, { 73, "envT1" }, { 72, "envT4" },
+                                                 { 75, "envT3" }, { 79, "vcfEnvDepth" }, { 76, "lfoRate" }, { 77, "dcoPwPwm" } }));
+            soundPage.repaint();
+        });
+        presets.addItem ("16 encoders (CC 16-31)", [this, makeMap]
+        {
+            processor.midiMapFromVar (makeMap ({ { 16, "vcfCutoff" }, { 17, "vcfReso" }, { 18, "vcfEnvDepth" }, { 19, "vcfLfoDepth" },
+                                                 { 20, "envT1" }, { 21, "envL1" }, { 22, "envT2" }, { 23, "envL2" },
+                                                 { 24, "envT3" }, { 25, "envL3" }, { 26, "envT4" }, { 27, "lfoRate" },
+                                                 { 28, "dcoPwPwm" }, { 29, "dcoPwmRate" }, { 30, "dcoLfoDepth" }, { 31, "chorusRate" } }));
+            soundPage.repaint();
+        });
+        m.addSubMenu ("MIDI mapping presets", presets);
+    }
     m.addSeparator();
     m.addItem ("Backup user library...", [this]
     {

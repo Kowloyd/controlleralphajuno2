@@ -54,7 +54,8 @@ public:
 
 // --------------------------------------------------------------------------------------
 /** Rotary knob with engraved caption and value readout, attached to an APVTS parameter.
-    Double-click: numeric entry. Right-click: context menu (reset, MIDI learn, lock...). */
+    Double-click: numeric entry. Right-click: reset to default.
+    Shift + right-click: context menu (MIDI learn, lock, copy/paste, reset). */
 class Knob : public juce::Component, private juce::Slider::Listener
 {
 public:
@@ -83,6 +84,7 @@ private:
     void sliderDragEnded (juce::Slider*) override;
     void showMenu();
     void showNumericEntry();
+    void resetToDefault();
     juce::String valueText() const;
 
     AlphaJunoProcessor& processor;

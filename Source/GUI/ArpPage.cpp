@@ -520,8 +520,10 @@ void ArpPage::timerCallback()
     const auto s = processor.arpExtras();
     const char* clk = s.clock == ClockSource::Internal ? "INT" : s.clock == ClockSource::Host ? "HOST" : "MIDI CLK";
     const int note = processor.arp.lastNotePlayed();
+    const int in = processor.arp.lastInputNote();
+    auto name = [] (int n) { return n >= 0 ? MidiMessage::getMidiNoteName (n, true, true, 4) : String ("--"); };
     lcd.setText (String (processor.arp.currentBpm(), 1) + " BPM  " + clk + (processor.arp.isRunning() ? "  RUN" : "  STOP"),
-                 "STEP " + String (processor.arp.currentStep() + 1) + "   NOTE " + (note >= 0 ? MidiMessage::getMidiNoteName (note, true, true, 4) : String ("--"))
+                 "STEP " + String (processor.arp.currentStep() + 1) + "  IN " + name (in) + "  OUT " + name (note)
                  + (act != lastActivity ? "  *" : ""));
     lastActivity = act;
     // patterns may have been recorded into on the audio side

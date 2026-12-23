@@ -396,6 +396,7 @@ void AlphaJunoArpeggiator::handleInput (const MidiOut& m, MidiOutBuffer& out, do
 
     if (status == 0x90 && vel > 0)
     {
+        lastIn.store (note);                 // MIDI note input monitoring
         if (! active || ! inRange) { passThrough(); return; }
         const bool startsChord = tracker.noteOn (note, vel, settings.latch);
         if (startsChord && settings.retrigger)

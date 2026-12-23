@@ -162,6 +162,7 @@ public:
 
     int  currentStep() const                          { return playStep.load(); }
     int  lastNotePlayed() const                       { return lastNote.load(); }
+    int  lastInputNote() const                        { return lastIn.load(); }
     uint32_t noteActivityCounter() const              { return activity.load(); }
     double currentBpm() const                         { return bpmNow.load(); }
     bool isRunning() const                            { return runningFlag.load(); }
@@ -229,6 +230,7 @@ private:
 
     std::atomic<int> playStep { -1 };
     std::atomic<int> lastNote { -1 };
+    std::atomic<int> lastIn { -1 };
     std::atomic<uint32_t> activity { 0 };
     std::atomic<double> bpmNow { 120.0 };
     std::atomic<bool> runningFlag { false };

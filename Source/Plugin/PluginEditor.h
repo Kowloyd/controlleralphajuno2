@@ -26,7 +26,7 @@ private:
     ParamButton chorus, portamento, hold;
     EnvelopeEditor envelope;
     CreamButton envCopy { "COPY" }, envPaste { "PASTE" }, envReset { "RESET" },
-                allOff { "ALL OFF" }, polyOn { "POLY ON" }, sendPatch { "SEND" };
+                allOff { "ALL OFF" }, polyOn { "POLY" }, monoOn { "MONO" }, sendPatch { "SEND" };
 };
 
 class AlphaJunoEditor : public juce::AudioProcessorEditor,
