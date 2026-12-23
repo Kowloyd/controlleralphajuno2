@@ -83,7 +83,10 @@ PresetBrowserPanel::PresetBrowserPanel (AlphaJunoProcessor& p) : processor (p)
         addAndMakeVisible (b);
     exportBank.setTooltip ("Export up to 64 selected presets as a Bulk Dump .syx (16 BLD messages)");
     importBtn.setTooltip ("Import .ajpreset or .syx (APR, Bulk Dump and handshake DAT data)");
-    processor.library.onChange = [this] { MessageManager::callAsync ([sp = SafePointer<PresetBrowserPanel> (this)] { if (sp) sp->refresh(); }); };
+    processor.library.onChange = [safe = SafePointer<PresetBrowserPanel> (this)]
+    {
+        MessageManager::callAsync ([sp = safe] { if (sp) sp->refresh(); });
+    };
     refresh();
 }
 

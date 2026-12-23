@@ -462,12 +462,12 @@ void AlphaJunoEditor::showSettings()
             else processor.status ("Restore failed: " + String (err));
         });
     });
-    m.addItem ("Factory reset of the software state", [this]
+    m.addItem ("Factory reset of the software state", [safe = SafePointer<AlphaJunoEditor> (this)]
     {
         AlertWindow::showAsync (MessageBoxOptions().withIconType (MessageBoxIconType::WarningIcon)
                                     .withTitle ("Factory reset").withMessage ("Reset the patch, A/B slots, undo history, locks and arpeggiator settings? The preset library is kept.")
                                     .withButton ("Reset").withButton ("Cancel"),
-                                [sp = SafePointer<AlphaJunoEditor> (this)] (int r)
+                                [sp = safe] (int r)
         {
             if (! sp || r != 1) return;
             auto& pr = sp->processor;

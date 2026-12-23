@@ -208,7 +208,8 @@ void Knob::showNumericEntry()
     addAndMakeVisible (*entry);
     resized();
     entry->grabKeyboardFocus();
-    auto commit = [this]
+    const SafePointer<Knob> safe (this);
+    auto commit = [this, safe]
     {
         if (! entry || ! param) return;
         const auto text = entry->getText().trim();
@@ -227,11 +228,11 @@ void Knob::showNumericEntry()
         param->setValueNotifyingHost (v);
         param->endChangeGesture();
         if (toneId >= 0) processor.endGesture (toneId);
-        MessageManager::callAsync ([sp = SafePointer<Knob> (this)] { if (sp) { sp->entry.reset(); sp->repaint(); } });
+        MessageManager::callAsync ([sp = safe] { if (sp) { sp->entry.reset(); sp->repaint(); } });
     };
     entry->onReturnKey = commit;
     entry->onFocusLost = commit;
-    entry->onEscapeKey = [this] { MessageManager::callAsync ([sp = SafePointer<Knob> (this)] { if (sp) sp->entry.reset(); }); };
+    entry->onEscapeKey = [safe] { MessageManager::callAsync ([sp = safe] { if (sp) sp->entry.reset(); }); };
 }
 
 void Knob::showMenu()
