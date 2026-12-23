@@ -105,4 +105,15 @@ if (AJ_BUILD_PLUGIN)
             juce::juce_recommended_config_flags
             juce::juce_recommended_lto_flags
             juce::juce_recommended_warning_flags)
+
+    if (AJ_BUILD_TESTS)
+        # Plugin-level tests: instantiation, automation mapping, state, GUI resizing / high-DPI.
+        # Needs a display (on headless Linux run ctest under xvfb-run).
+        juce_add_console_app (AlphaJunoPluginTests PRODUCT_NAME "AlphaJunoPluginTests")
+        target_sources (AlphaJunoPluginTests PRIVATE Tests/PluginTests.cpp)
+        target_include_directories (AlphaJunoPluginTests PRIVATE Source)
+        target_compile_definitions (AlphaJunoPluginTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+        target_link_libraries (AlphaJunoPluginTests PRIVATE AlphaJunoEditor AlphaJunoCore juce::juce_audio_utils)
+        add_test (NAME AlphaJunoPluginTests COMMAND AlphaJunoPluginTests)
+    endif()
 endif()
